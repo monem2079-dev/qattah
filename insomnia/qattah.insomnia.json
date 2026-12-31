@@ -1,0 +1,455 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-12-31T19:20:00.000Z",
+  "__export_source": "qattah.local",
+  "resources": [
+    {
+      "_id": "wrk_qattah",
+      "_type": "workspace",
+      "name": "Qattah",
+      "description": "Sample requests for every Qattah API endpoint. Start the API on port 3000, then run Auth in order. Paste email tokens from the confirmation, invitation, and reset emails into the environment.",
+      "scope": "collection"
+    },
+    {
+      "_id": "env_qattah_base",
+      "parentId": "wrk_qattah",
+      "_type": "environment",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:3000",
+        "ahmed_email": "ahmed@example.com",
+        "sara_email": "sara@example.com",
+        "mona_email": "mona@example.com",
+        "password": "secret123",
+        "new_password": "secret456",
+        "jwt": "",
+        "sara_jwt": "",
+        "verify_token": "",
+        "reset_token": "",
+        "invitation_token": "",
+        "qattah_id": "",
+        "invitation_id": "",
+        "expense_id": "",
+        "owner_membership_id": "",
+        "sara_membership_id": "",
+        "mona_membership_id": ""
+      }
+    },
+    {
+      "_id": "fld_auth",
+      "parentId": "wrk_qattah",
+      "_type": "request_group",
+      "name": "Auth",
+      "description": "Register, confirm, login, current user, logout, and password reset.",
+      "environment": {}
+    },
+    {
+      "_id": "fld_qattahs",
+      "parentId": "wrk_qattah",
+      "_type": "request_group",
+      "name": "Qattahs",
+      "description": "Create, list, and read a Qattah. Requires a verified login JWT.",
+      "environment": {}
+    },
+    {
+      "_id": "fld_invitations",
+      "parentId": "wrk_qattah",
+      "_type": "request_group",
+      "name": "Invitations",
+      "description": "Invite, resend, inspect, list, accept, and reject.",
+      "environment": {}
+    },
+    {
+      "_id": "fld_expenses",
+      "parentId": "wrk_qattah",
+      "_type": "request_group",
+      "name": "Expenses",
+      "description": "Preview, create, list, read, edit, approve, and reject expenses.",
+      "environment": {}
+    },
+    {
+      "_id": "req_register_ahmed",
+      "parentId": "fld_auth",
+      "_type": "request",
+      "name": "Register Ahmed",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/auth/register",
+      "description": "Creates a pending account and sends a confirmation email. Copy the Token value into verify_token.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.ahmed_email }}\",\n  \"password\": \"{{ _.password }}\",\n  \"passwordConfirmation\": \"{{ _.password }}\"\n}"
+      }
+    },
+    {
+      "_id": "req_register_sara",
+      "parentId": "fld_auth",
+      "_type": "request",
+      "name": "Register Sara",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/auth/register",
+      "description": "Creates Sara so Ahmed can invite an existing user. Confirm Sara with her own email token before login.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.sara_email }}\",\n  \"password\": \"{{ _.password }}\",\n  \"passwordConfirmation\": \"{{ _.password }}\"\n}"
+      }
+    },
+    {
+      "_id": "req_verify_email",
+      "parentId": "fld_auth",
+      "_type": "request",
+      "name": "Verify email",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/auth/verify-email",
+      "description": "Paste the confirmation token from email into verify_token, then send.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"token\": \"{{ _.verify_token }}\"\n}"
+      }
+    },
+    {
+      "_id": "req_resend_verification",
+      "parentId": "fld_auth",
+      "_type": "request",
+      "name": "Resend verification",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/auth/resend-verification",
+      "description": "Sends a new confirmation email when the account is still pending.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.ahmed_email }}\"\n}"
+      }
+    },
+    {
+      "_id": "req_login_ahmed",
+      "parentId": "fld_auth",
+      "_type": "request",
+      "name": "Login Ahmed",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/auth/login",
+      "description": "Logs in Ahmed and stores the JWT in jwt.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.ahmed_email }}\",\n  \"password\": \"{{ _.password }}\"\n}"
+      },
+      "afterResponseScript": "const body = insomnia.response.json();\nif (body && body.token) {\n  insomnia.environment.set('jwt', body.token);\n}"
+    },
+    {
+      "_id": "req_login_sara",
+      "parentId": "fld_auth",
+      "_type": "request",
+      "name": "Login Sara",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/auth/login",
+      "description": "Logs in Sara and stores the JWT in sara_jwt. Also sets jwt so later requests run as Sara.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.sara_email }}\",\n  \"password\": \"{{ _.password }}\"\n}"
+      },
+      "afterResponseScript": "const body = insomnia.response.json();\nif (body && body.token) {\n  insomnia.environment.set('sara_jwt', body.token);\n  insomnia.environment.set('jwt', body.token);\n}"
+    },
+    {
+      "_id": "req_login_mona",
+      "parentId": "fld_auth",
+      "_type": "request",
+      "name": "Login Mona",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/auth/login",
+      "description": "Logs in Mona after she registers with the invited email.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.mona_email }}\",\n  \"password\": \"{{ _.password }}\"\n}"
+      },
+      "afterResponseScript": "const body = insomnia.response.json();\nif (body && body.token) {\n  insomnia.environment.set('jwt', body.token);\n}"
+    },
+    {
+      "_id": "req_me",
+      "parentId": "fld_auth",
+      "_type": "request",
+      "name": "Current user",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/auth/me",
+      "description": "Returns the current user for the stored JWT.",
+      "headers": [],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" }
+    },
+    {
+      "_id": "req_logout",
+      "parentId": "fld_auth",
+      "_type": "request",
+      "name": "Logout",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/auth/logout",
+      "description": "Acknowledges logout. The client discards the JWT.",
+      "headers": [],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" }
+    },
+    {
+      "_id": "req_forgot_password",
+      "parentId": "fld_auth",
+      "_type": "request",
+      "name": "Forgot password",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/auth/forgot-password",
+      "description": "Sends a reset email for an active account. Copy the Token value into reset_token.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.ahmed_email }}\"\n}"
+      }
+    },
+    {
+      "_id": "req_reset_password",
+      "parentId": "fld_auth",
+      "_type": "request",
+      "name": "Reset password",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/auth/reset-password",
+      "description": "Sets a new password from the reset token. After this, login with new_password or change password back.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"token\": \"{{ _.reset_token }}\",\n  \"password\": \"{{ _.new_password }}\",\n  \"passwordConfirmation\": \"{{ _.new_password }}\"\n}"
+      }
+    },
+    {
+      "_id": "req_create_qattah",
+      "parentId": "fld_qattahs",
+      "_type": "request",
+      "name": "Create Qattah",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/qattahs",
+      "description": "Creates Maadi apartment and stores qattah_id.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" },
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"name\": \"Maadi apartment\",\n  \"description\": \"Shared apartment costs\"\n}"
+      },
+      "afterResponseScript": "const body = insomnia.response.json();\nif (body && body.id) {\n  insomnia.environment.set('qattah_id', body.id);\n}"
+    },
+    {
+      "_id": "req_list_qattahs",
+      "parentId": "fld_qattahs",
+      "_type": "request",
+      "name": "List Qattahs",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/qattahs",
+      "description": "Lists Qattahs where the caller is a full member, including myBalance.",
+      "headers": [],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" }
+    },
+    {
+      "_id": "req_get_qattah",
+      "parentId": "fld_qattahs",
+      "_type": "request",
+      "name": "Get Qattah detail",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/qattahs/{{ _.qattah_id }}",
+      "description": "Returns members and balances. Stores owner, Sara, and Mona membership ids when those emails are present.",
+      "headers": [],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" },
+      "afterResponseScript": "const body = insomnia.response.json();\nif (body && Array.isArray(body.members)) {\n  const saraEmail = insomnia.environment.get('sara_email');\n  const monaEmail = insomnia.environment.get('mona_email');\n  for (const member of body.members) {\n    if (member.role === 'owner') {\n      insomnia.environment.set('owner_membership_id', member.membershipId);\n    }\n    if (member.email === saraEmail) {\n      insomnia.environment.set('sara_membership_id', member.membershipId);\n    }\n    if (member.email === monaEmail) {\n      insomnia.environment.set('mona_membership_id', member.membershipId);\n    }\n  }\n}"
+    },
+    {
+      "_id": "req_invite_sara",
+      "parentId": "fld_invitations",
+      "_type": "request",
+      "name": "Invite Sara",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/qattahs/{{ _.qattah_id }}/invitations",
+      "description": "Invites Sara, who already has an account. Stores invitation_id. Login as Ahmed first.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" },
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.sara_email }}\"\n}"
+      },
+      "afterResponseScript": "const body = insomnia.response.json();\nif (body && body.invitationId) {\n  insomnia.environment.set('invitation_id', body.invitationId);\n}"
+    },
+    {
+      "_id": "req_invite_mona",
+      "parentId": "fld_invitations",
+      "_type": "request",
+      "name": "Invite Mona",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/qattahs/{{ _.qattah_id }}/invitations",
+      "description": "Invites mona_email before she has an account. Copy Invitation token from the email into invitation_token.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" },
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.mona_email }}\"\n}"
+      },
+      "afterResponseScript": "const body = insomnia.response.json();\nif (body && body.invitationId) {\n  insomnia.environment.set('invitation_id', body.invitationId);\n}"
+    },
+    {
+      "_id": "req_resend_invitation",
+      "parentId": "fld_invitations",
+      "_type": "request",
+      "name": "Resend invitation",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/qattahs/{{ _.qattah_id }}/invitations/{{ _.invitation_id }}/resend",
+      "description": "Resends the pending invitation email and keeps the original expiry.",
+      "headers": [],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" }
+    },
+    {
+      "_id": "req_inspect_invitation",
+      "parentId": "fld_invitations",
+      "_type": "request",
+      "name": "Inspect invitation token",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/invitations/token/{{ _.invitation_token }}",
+      "description": "Public inspect of a signup invitation token. Paste the token from Mona invitation email.",
+      "headers": []
+    },
+    {
+      "_id": "req_list_invitations",
+      "parentId": "fld_invitations",
+      "_type": "request",
+      "name": "List my invitations",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/invitations",
+      "description": "Lists pending invitations for the current user. Login as Sara before accepting.",
+      "headers": [],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" },
+      "afterResponseScript": "const body = insomnia.response.json();\nif (body && Array.isArray(body.items) && body.items[0] && body.items[0].invitationId) {\n  insomnia.environment.set('invitation_id', body.items[0].invitationId);\n}"
+    },
+    {
+      "_id": "req_accept_invitation",
+      "parentId": "fld_invitations",
+      "_type": "request",
+      "name": "Accept invitation",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/invitations/{{ _.invitation_id }}/accept",
+      "description": "Sara accepts. Login as Sara first so jwt is Sara token.",
+      "headers": [],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" }
+    },
+    {
+      "_id": "req_reject_invitation",
+      "parentId": "fld_invitations",
+      "_type": "request",
+      "name": "Reject invitation",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/invitations/{{ _.invitation_id }}/reject",
+      "description": "The invited existing user rejects. Login as that user first.",
+      "headers": [],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" }
+    },
+    {
+      "_id": "req_preview_expense",
+      "parentId": "fld_expenses",
+      "_type": "request",
+      "name": "Preview equal split",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/qattahs/{{ _.qattah_id }}/expenses/preview",
+      "description": "Previews an equal split without storing an expense.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" },
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"amount\": \"300.00\",\n  \"splitType\": \"equal\"\n}"
+      }
+    },
+    {
+      "_id": "req_create_equal_expense",
+      "parentId": "fld_expenses",
+      "_type": "request",
+      "name": "Create equal expense",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/qattahs/{{ _.qattah_id }}/expenses",
+      "description": "Creates a 300.00 equal expense and stores expense_id. Run Get Qattah detail first if you need membership ids.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" },
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"description\": \"Dinner\",\n  \"amount\": \"300.00\",\n  \"expenseDate\": \"2026-12-31\",\n  \"splitType\": \"equal\"\n}"
+      },
+      "afterResponseScript": "const body = insomnia.response.json();\nif (body && body.id) {\n  insomnia.environment.set('expense_id', body.id);\n}"
+    },
+    {
+      "_id": "req_create_manual_expense",
+      "parentId": "fld_expenses",
+      "_type": "request",
+      "name": "Create manual expense",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/qattahs/{{ _.qattah_id }}/expenses",
+      "description": "Creates a 90.00 manual split. Run Get Qattah detail after members join so membership ids are filled.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" },
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"description\": \"Taxi\",\n  \"amount\": \"90.00\",\n  \"expenseDate\": \"2026-12-31\",\n  \"paidByMembershipId\": \"{{ _.mona_membership_id }}\",\n  \"splitType\": \"manual\",\n  \"shares\": [\n    { \"membershipId\": \"{{ _.mona_membership_id }}\", \"amount\": \"40.00\" },\n    { \"membershipId\": \"{{ _.owner_membership_id }}\", \"amount\": \"30.00\" },\n    { \"membershipId\": \"{{ _.sara_membership_id }}\", \"amount\": \"20.00\" }\n  ]\n}"
+      },
+      "afterResponseScript": "const body = insomnia.response.json();\nif (body && body.id) {\n  insomnia.environment.set('expense_id', body.id);\n}"
+    },
+    {
+      "_id": "req_list_expenses",
+      "parentId": "fld_expenses",
+      "_type": "request",
+      "name": "List Qattah expenses",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/qattahs/{{ _.qattah_id }}/expenses",
+      "description": "Lists expenses on the Qattah without shares or votes.",
+      "headers": [],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" }
+    },
+    {
+      "_id": "req_get_expense",
+      "parentId": "fld_expenses",
+      "_type": "request",
+      "name": "Get expense",
+      "method": "GET",
+      "url": "{{ _.base_url }}/api/expenses/{{ _.expense_id }}",
+      "description": "Reads one expense, including shares and current-version votes.",
+      "headers": [],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" }
+    },
+    {
+      "_id": "req_edit_expense",
+      "parentId": "fld_expenses",
+      "_type": "request",
+      "name": "Edit expense",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/api/expenses/{{ _.expense_id }}",
+      "description": "Creator edits a pending or rejected expense with a full create body. This sample switches it to equal split.",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" },
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"description\": \"Dinner updated\",\n  \"amount\": \"300.00\",\n  \"expenseDate\": \"2026-12-31\",\n  \"splitType\": \"equal\"\n}"
+      }
+    },
+    {
+      "_id": "req_approve_expense",
+      "parentId": "fld_expenses",
+      "_type": "request",
+      "name": "Approve expense",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/expenses/{{ _.expense_id }}/approve",
+      "description": "Current full member accepts the pending expense. Login as Sara to approve Ahmed dinner expense.",
+      "headers": [],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" }
+    },
+    {
+      "_id": "req_reject_expense",
+      "parentId": "fld_expenses",
+      "_type": "request",
+      "name": "Reject expense",
+      "method": "POST",
+      "url": "{{ _.base_url }}/api/expenses/{{ _.expense_id }}/reject",
+      "description": "Current full member rejects the pending expense. Balances stay unchanged.",
+      "headers": [],
+      "authentication": { "type": "bearer", "token": "{{ _.jwt }}" }
+    }
+  ]
+}

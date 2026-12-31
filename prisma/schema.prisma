@@ -1,0 +1,235 @@
+generator client {
+  provider        = "prisma-client"
+  output          = "../generated/prisma"
+  previewFeatures = ["partialIndexes"]
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserStatus {
+  pending_verification
+  active
+
+  @@map("user_status")
+}
+
+enum EmailTokenType {
+  email_verification
+  password_reset
+
+  @@map("email_token_type")
+}
+
+enum MembershipRole {
+  owner
+  member
+
+  @@map("membership_role")
+}
+
+enum MembershipStatus {
+  pending
+  active
+  rejected
+  expired
+
+  @@map("membership_status")
+}
+
+enum InvitationStatus {
+  pending
+  accepted
+  rejected
+  expired
+
+  @@map("invitation_status")
+}
+
+enum SplitType {
+  equal
+  manual
+
+  @@map("split_type")
+}
+
+enum ExpenseStatus {
+  pending_approval
+  approved
+  rejected
+
+  @@map("expense_status")
+}
+
+enum VoteDecision {
+  approved
+  rejected
+
+  @@map("vote_decision")
+}
+
+model User {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String?
+  email           String    @unique
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz
+  passwordHash    String    @map("password_hash")
+  status          UserStatus @default(pending_verification)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt       DateTime  @default(now()) @map("updated_at") @db.Timestamptz
+
+  emailTokens          EmailToken[]
+  ownedQattahs         Qattah[]
+  memberships          Membership[]  @relation("MembershipUser")
+  invitedMemberships   Membership[]  @relation("MembershipInviter")
+  sentInvitations      Invitation[]
+  createdExpenses      Expense[]
+
+  @@map("users")
+}
+
+model EmailToken {
+  id        String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String         @map("user_id") @db.Uuid
+  type      EmailTokenType
+  tokenHash String         @unique @map("token_hash")
+  expiresAt DateTime       @map("expires_at") @db.Timestamptz
+  usedAt    DateTime?      @map("used_at") @db.Timestamptz
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@index([expiresAt])
+  @@map("email_tokens")
+}
+
+model Qattah {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  description String?
+  currency    String   @default("EGP") @db.Char(3)
+  ownerId     String   @map("owner_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt   DateTime @default(now()) @map("updated_at") @db.Timestamptz
+
+  owner       User         @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  memberships Membership[]
+  invitations Invitation[]
+  expenses    Expense[]
+
+  @@index([ownerId])
+  @@map("qattahs")
+}
+
+model Membership {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  qattahId  String           @map("qattah_id") @db.Uuid
+  userId    String?          @map("user_id") @db.Uuid
+  email     String
+  role      MembershipRole
+  status    MembershipStatus
+  invitedBy String?          @map("invited_by") @db.Uuid
+  joinedAt  DateTime?        @map("joined_at") @db.Timestamptz
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime         @default(now()) @map("updated_at") @db.Timestamptz
+
+  qattah  Qattah  @relation(fields: [qattahId], references: [id], onDelete: Cascade)
+  user    User?   @relation("MembershipUser", fields: [userId], references: [id], onDelete: Restrict)
+  inviter User?   @relation("MembershipInviter", fields: [invitedBy], references: [id], onDelete: SetNull)
+
+  invitations   Invitation[]
+  paidExpenses  Expense[]      @relation("ExpensePayer")
+  expenseShares ExpenseShare[]
+  expenseVotes  ExpenseVote[]
+
+  @@unique([qattahId, email], map: "memberships_qattah_email_open_uidx", where: raw("status IN ('pending', 'active')"))
+  @@unique([qattahId], map: "memberships_qattah_owner_uidx", where: raw("role = 'owner'"))
+  @@index([qattahId, status])
+  @@index([userId])
+  @@index([email])
+  @@map("memberships")
+}
+
+model Invitation {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  membershipId String           @unique @map("membership_id") @db.Uuid
+  qattahId     String           @map("qattah_id") @db.Uuid
+  email        String
+  invitedBy    String           @map("invited_by") @db.Uuid
+  tokenHash    String           @unique @map("token_hash")
+  status       InvitationStatus @default(pending)
+  expiresAt    DateTime         @map("expires_at") @db.Timestamptz
+  respondedAt  DateTime?        @map("responded_at") @db.Timestamptz
+  createdAt    DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  qattah     Qattah     @relation(fields: [qattahId], references: [id], onDelete: Cascade)
+  inviter    User       @relation(fields: [invitedBy], references: [id], onDelete: Restrict)
+
+  @@unique([qattahId, email], map: "invitations_qattah_email_pending_uidx", where: raw("status = 'pending'"))
+  @@index([email, status])
+  @@index([qattahId, status])
+  @@index([expiresAt])
+  @@map("invitations")
+}
+
+model Expense {
+  id                   String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  qattahId             String        @map("qattah_id") @db.Uuid
+  createdBy            String        @map("created_by") @db.Uuid
+  paidByMembershipId   String        @map("paid_by_membership_id") @db.Uuid
+  description          String
+  amountPiasters       Int           @map("amount_piasters")
+  expenseDate          DateTime      @map("expense_date") @db.Date
+  splitType            SplitType     @map("split_type")
+  status               ExpenseStatus @default(pending_approval)
+  version              Int           @default(1)
+  createdAt            DateTime      @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt            DateTime      @default(now()) @map("updated_at") @db.Timestamptz
+
+  qattah           Qattah         @relation(fields: [qattahId], references: [id], onDelete: Cascade)
+  creator          User           @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  paidByMembership Membership     @relation("ExpensePayer", fields: [paidByMembershipId], references: [id], onDelete: Restrict)
+  shares           ExpenseShare[]
+  votes            ExpenseVote[]
+
+  @@index([qattahId, status])
+  @@index([qattahId, expenseDate(sort: Desc)])
+  @@index([paidByMembershipId])
+  @@index([createdBy])
+  @@map("expenses")
+}
+
+model ExpenseShare {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  expenseId      String   @map("expense_id") @db.Uuid
+  membershipId   String   @map("membership_id") @db.Uuid
+  amountPiasters Int      @map("amount_piasters")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  expense    Expense    @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Restrict)
+
+  @@unique([expenseId, membershipId])
+  @@index([membershipId])
+  @@map("expense_shares")
+}
+
+model ExpenseVote {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  expenseId      String       @map("expense_id") @db.Uuid
+  membershipId   String       @map("membership_id") @db.Uuid
+  expenseVersion Int          @map("expense_version")
+  decision       VoteDecision
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz
+
+  expense    Expense    @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Restrict)
+
+  @@unique([expenseId, membershipId, expenseVersion])
+  @@index([expenseId, expenseVersion])
+  @@index([membershipId])
+  @@map("expense_votes")
+}

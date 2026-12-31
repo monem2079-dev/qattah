@@ -1,0 +1,23 @@
+# Tasks
+
+- T001 — Scaffold the NestJS API project
+- T002 — Local PostgreSQL and environment configuration
+- T003 — Prisma schema and first migration
+- T004 — Prisma module and repository boundary
+- T005 — Shared API errors, validation, and money conversion
+- T006 — Mail module
+- T007 — Register and send confirmation email
+- T008 — Verify email and bind pending invitations
+- T009 — Login, JWT guard, current user, and logout
+- T010 — Password reset
+- T011 — Create, list, and read a Qattah
+- T012 — Create and resend invitations
+- T013 — Inspect, list, accept, and reject invitations
+- T014 — Invitation expiry
+- T015 — Split calculation and preview
+- T016 — Create, list, and read expenses
+- T017 — Approve and reject expenses
+- T018 — Edit a pending or rejected expense
+- T019 — Balance calculation
+- T020 — Rate limits, logging, and security hardening
+- T021 — Critical API tests and first-release acceptance

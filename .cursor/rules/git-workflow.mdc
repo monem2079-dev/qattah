@@ -1,0 +1,12 @@
+---
+description: Task branches, PRs into stg, and protected main
+alwaysApply: true
+---
+
+# Git workflow
+
+- Integration branch is `stg`. Do not merge into `main` unless the user explicitly asks.
+- For every new task, create a branch from `stg` named after the task, for example `task/T022`.
+- After the task is finished, push that branch and open a pull request into `stg`.
+- A pull request into `stg` can be approved only after the `lint` and `test` checks pass.
+- Do not push task work directly to `stg` or `main`.
